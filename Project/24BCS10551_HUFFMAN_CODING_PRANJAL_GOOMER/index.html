@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🤖 Huffman Coding Visualizer</title>
+  <style>
+    /* Simple, clean styles (no gradients or glows) */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Poppins", sans-serif;
+    }
+
+    body {
+      background: #f7f7f7;
+      color: #222;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      padding: 40px 10px;
+    }
+
+    .container {
+      background: #ffffff;
+      width: 95%;
+      max-width: 900px;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      padding: 30px 40px;
+    }
+
+    h1 {
+      text-align: center;
+      color: #333333;
+      font-size: 1.8rem;
+      margin-bottom: 20px;
+    }
+
+    textarea {
+      width: 100%;
+      height: 110px;
+      font-size: 16px;
+      padding: 12px 14px;
+      border-radius: 6px;
+      border: 1px solid #dddddd;
+      outline: none;
+      background: #ffffff;
+      color: #222222;
+    }
+
+    textarea:focus {
+      border-color: #bfbfbf;
+      box-shadow: none;
+      background: #ffffff;
+    }
+
+    button {
+      display: block;
+      margin: 25px auto 10px;
+      padding: 10px 20px;
+      background: #2d6cdf;
+      border: none;
+      border-radius: 6px;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      opacity: 0.95;
+    }
+
+    .output {
+      margin-top: 30px;
+    }
+
+    .section {
+      margin-top: 20px;
+    }
+
+    h2 {
+      text-align: center;
+      color: #333333;
+      margin-bottom: 15px;
+    }
+
+    h3 {
+      color: #444444;
+      margin-bottom: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #ffffff;
+    }
+
+    th, td {
+      border: 1px solid #eeeeee;
+      text-align: center;
+      padding: 10px;
+      font-size: 15px;
+      color: #333333;
+    }
+
+    th {
+      background-color: #f2f2f2;
+      color: #333333;
+    }
+
+    tr:nth-child(even) {
+      background: #fafafa;
+    }
+
+    p {
+      background: #fafafa;
+      padding: 12px;
+      border-radius: 6px;
+      border: 1px solid #eeeeee;
+      font-family: monospace;
+      color: #333333;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+
+    .hidden { display: none; }
+
+    footer {
+      text-align: center;
+      margin-top: 25px;
+      font-size: 14px;
+      color: #666666;
+    }
+
+    /* Simple tree styles */
+    #tree ul { list-style: none; padding-left: 20px; }
+    #tree li {
+      margin: 0 0 10px 0;
+      padding-left: 16px;
+      position: relative;
+      color: #333333;
+    }
+    #tree li::before {
+      content: '';
+      position: absolute;
+      left: 6px;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: #e6e6e6;
+    }
+    #tree li::after {
+      content: '';
+      position: absolute;
+      left: 6px;
+      top: 12px;
+      width: 12px;
+      height: 1px;
+      background: #e6e6e6;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🤖 Huffman Coding Visualizer</h1>
+    <textarea id="inputText" placeholder="Enter text to encode..."></textarea>
+    <button id="generateBtn">Generate Huffman Codes</button>
+
+    <div id="output" class="output hidden">
+      <h2>✨ Huffman Encoding Results</h2>
+
+      <div class="section">
+        <h3>📊 Character Frequencies</h3>
+        <table id="freqTable"></table>
+      </div>
+
+      <div class="section">
+        <h3>🧩 Huffman Codes</h3>
+        <table id="codeTable"></table>
+      </div>
+
+      <div class="section">
+        <h3>💾 Encoded String</h3>
+        <p id="encoded"></p>
+      </div>
+
+      <div class="section">
+        <h3>🧠 Decoded String</h3>
+        <p id="decoded"></p>
+      </div>
+
+      <div class="section">
+        <h3>🌳 Huffman Tree</h3>
+        <div id="tree"></div>
+      </div>
+    </div>
+
+
+  </div>
+
+  <script>
+    class Node {
+      constructor(ch, freq, left = null, right = null) {
+        this.ch = ch;
+        this.freq = freq;
+        this.left = left;
+        this.right = right;
+      }
+    }
+
+    function buildHuffmanTree(text) {
+      const freqMap = {};
+      for (const ch of text) freqMap[ch] = (freqMap[ch] || 0) + 1;
+
+      let pq = Object.keys(freqMap).map(ch => new Node(ch, freqMap[ch]));
+      pq.sort((a, b) => a.freq - b.freq);
+
+      while (pq.length > 1) {
+        const left = pq.shift();
+        const right = pq.shift();
+        const newNode = new Node(null, left.freq + right.freq, left, right);
+        pq.push(newNode);
+        pq.sort((a, b) => a.freq - b.freq);
+      }
+
+      return pq[0];
+    }
+
+    function encode(root, code, codeMap) {
+      if (!root) return;
+      if (root.ch !== null) codeMap[root.ch] = code;
+      encode(root.left, code + "0", codeMap);
+      encode(root.right, code + "1", codeMap);
+    }
+
+    function decode(root, encodedStr) {
+      let result = "";
+      let current = root;
+      for (let bit of encodedStr) {
+        current = bit === "0" ? current.left : current.right;
+        if (current.ch !== null) {
+          result += current.ch;
+          current = root;
+        }
+      }
+      return result;
+    }
+
+    function renderTree(node) {
+      if (!node) return "";
+      const label = node.ch !== null ? `${node.ch}(${node.freq})` : `*(${node.freq})`;
+      let html = `<li>${label}`;
+      if (node.left || node.right) {
+        html += "<ul>";
+        if (node.left) html += renderTree(node.left);
+        if (node.right) html += renderTree(node.right);
+        html += "</ul>";
+      }
+      html += "</li>";
+      return html;
+    }
+
+    document.getElementById("generateBtn").addEventListener("click", () => {
+      const text = document.getElementById("inputText").value.trim();
+      if (text === "") {
+        alert("Please enter some text!");
+        return;
+      }
+
+      const root = buildHuffmanTree(text);
+      const codeMap = {};
+      encode(root, "", codeMap);
+
+      // Frequency Table
+      const freqTable = document.getElementById("freqTable");
+      freqTable.innerHTML = "<tr><th>Character</th><th>Frequency</th></tr>";
+      const freqMap = {};
+      for (let ch of text) freqMap[ch] = (freqMap[ch] || 0) + 1;
+      for (let [ch, f] of Object.entries(freqMap))
+        freqTable.innerHTML += `<tr><td>${ch === " " ? "(space)" : ch}</td><td>${f}</td></tr>`;
+
+      // Huffman Code Table
+      const codeTable = document.getElementById("codeTable");
+      codeTable.innerHTML = "<tr><th>Character</th><th>Code</th></tr>";
+      for (let [ch, code] of Object.entries(codeMap))
+        codeTable.innerHTML += `<tr><td>${ch === " " ? "(space)" : ch}</td><td>${code}</td></tr>`;
+
+      // Encode & Decode
+      let encodedStr = "";
+      for (let ch of text) encodedStr += codeMap[ch];
+      document.getElementById("encoded").textContent = encodedStr;
+      document.getElementById("decoded").textContent = decode(root, encodedStr);
+
+      // Render Huffman Tree
+      const treeContainer = document.getElementById("tree");
+      treeContainer.innerHTML = `<ul>${renderTree(root)}</ul>`;
+
+      document.getElementById("output").classList.remove("hidden");
+      window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+    });
+  </script>
+</body>
+</html>
